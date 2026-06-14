@@ -1,0 +1,42 @@
+name: Build macOS App
+
+# Run this build whenever you push, or manually from the Actions tab
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest   # GitHub's hosted Mac build machine
+
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Generate app icons
+        run: npm run tauri icon src-tauri/icons/icon.png
+
+      - name: Build the Mac app and .dmg
+        run: npm run build
+
+      - name: Upload the .dmg as a downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fahrtenbuch-Generator-macOS
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/macos/*.app
